@@ -184,3 +184,27 @@ produced locally. Moved the build to GitHub Actions:
 `mainline-upstream`.
 
 No flash, no partition write.
+
+### GitHub Actions build
+
+Pushed `mainline-upstream` (replace of the failed push attempt; old ignored
+`bsp/` prebuilt binaries were removed from the import tree first). Run
+52423288193 finished with success. Artifacts (`z2577-mainline`):
+
+- `arch/arm64/boot/Image`, 43448832 bytes, sha256
+  `b610625732ee5eae810606c88912ff6ad4f8b7de586e5575fe62a3866a20d028`
+- `arch/arm64/boot/dts/sprd/ums9230-z2577.dtb`, 46625 bytes, sha256
+  `14b6213fc3401f6f5286bc18842e591939ba14c10eefac2014c00d48ec659dfc`
+
+### Recovery: OrangeFox
+
+User uses `OrangeFox-R12.0-Unofficial-Z2577.img` (100 MiB). It is a
+`vendor_boot` v4 image: page 4096, ramdisk load address `0x05400000`, dtb
+address `0x1f00000`, dtb size 157645 (stock base DT wrapped), vendor ramdisk
+3388407 type 0x1 plus 62406719 type 0x2 name `recovery`, cmdline
+`console=ttyS1,115200n8 bootconfig`, bootconfig 34 bytes. Same format as stock
+`vendor_boot_a.bin` (v4, one 37636752 byte ramdisk, dtb 157501).
+
+OrangeFox currently sits on both `vendor_boot_a` and `vendor_boot_b`. Writing
+our own `vendor_boot_b` removes recovery from slot B; slot A keeps OrangeFox.
+No flash yet.
