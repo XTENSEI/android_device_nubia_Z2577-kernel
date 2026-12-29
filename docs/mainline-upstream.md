@@ -89,3 +89,98 @@ serial, sdhci-r11, musb, sc2731 charger, sc27xx fuel gauge, unisoc sc23xx wifi,
 Worked: branch, remote fetch, DTS and boot investigation, docs written.
 Not done yet: merge of the fork, board DTS, kernel build, any device write.
 No failures. No flash or partition write.
+
+### Open questions answered from local artifacts
+
+- **Panel fitted: `lcd_gc7272_boe_dzx_mipi_hdp_galaxycore` (GalaxyCore GC7272, BOE
+  DZX module, 720x1640, 4 lane, phy clock 1382000 kbps, init code version
+  `20251023_hdr_v1`).** `backup/prodnv.bin` holds one calibration file,
+  `lcd_gc7272_boe_dzx_mipi_hdp_galaxycore_cms.xml`. No other panel name appears in
+  prodnv. `dtbo_a.bin` and `dtbo_b.bin` carry all three panel nodes, so the dtbo
+  alone does not select one; prodnv does. `sprd_dsi_panel.c:958-978` selects the
+  panel node by `lcd_name=` from the bootloader cmdline, which the bootloader
+  fills from the fitted panel.
+- **Boot path: slot B.** `boot_b` + `vendor_boot_b` on the inactive slot, slot A
+  untouched. This matches the P30 (`boot_b` only) and EZpad M10 (misc selects B,
+  kernel + own DTB + initrd in `boot_b`) ports. Z2577 state from
+  `romtools/Z2577-ref/bootdump-20261112`: `boot_a`, `init_boot_a/b` are stock,
+  `boot_b` is KernelSU patched, `vendor_boot_a/b` are OrangeFox, verification is
+  off. Stock `boot_a` and `vendor_boot_a/b` are in `backup/`.
+- **DTB handoff:** stock `boot.img` is kernel only. The base DT is the DTBO-wrapped
+  image in the `vendor_boot` dtb field (`prebuilt/dtb.img`, 157501 B, magic
+  `d7b7ab1e`, FDT at 0x40, `Spreadtrum UMS9230 1H10 SoC`), and the board overlay
+  is the `dtbo` partition (`prebuilt/dtbo.img`, 31840 B, swgreene panel nodes).
+  `dtb_a.bin` in the backup is empty (all zero), so the bootloader does not use
+  the `dtb` partition here. Mainline must therefore pack its own DTBO-wrapped DTB
+  into `vendor_boot_b` next to the kernel-only `boot_b` (the Realme C51 port did
+  exactly this with v4 headers). Slot B needs its own `vendor_boot_b`; the stock
+  `dtbo_b` overlay targets the stock base DT and must not be assumed to apply.
+- **Slot selection:** `fastboot set_active b` as the last command (P30), or write
+  `misc` (EZpad M10). Unisoc LK retries a failed boot and falls back to slot A on
+  the P30; not yet proven on Z2577 LK.
+- **UART:** `serial1` is `uart1@0x200b0000`, ttyS1, 115200 in the stock
+  `vendor_boot` cmdline. No physical UART pads are known on Z2577. Debug path for
+  first boot is ramoops/pstore (`/sys/fs/pstore` exists on stock, `ramoops` and
+  `pstore` loaded), a `simple-framebuffer` console, and USB gadget serial
+  (`ttyGS0`) from the initramfs.
+- **WiFi/BT firmware:** `wcnmodem.bin` is at
+  `vendor_nubia_Z2577_lineage/proprietary/odm/firmware/wcnmodem.bin`; stock
+  `wcn.dtsi` also names the `wcnmodem` by-name partition and `/vendor/firmware/`.
+  Mainline `sprd,sc2355-sipc-wifi` and `btsprdsipc` need the firmware in the
+  initramfs `/lib/firmware` path.
+- **Charger:** `sc,cx25890_chg` at i2c4 0x6a. The vendor kernel binds it in
+  `drivers/vendor/common/sqc_sprd/sqc_bq25890.c` alongside `ti,bq25890_chg`. The
+  mainline fork has `bq25890_charger.c` with the TI compatibles only; CX25890
+  needs a compatible entry and a probe check, not a new driver.
+- **Touch:** vendor kernel has `omnivision_tcm` and `gcore_gc7272_spi` under
+  `drivers/vendor/common/touchscreen_v2`. The fork has neither; SPI3 touch needs
+  a ported omnivision/gcore driver. Meanwhile touch stays off in the DTS.
+
+### Import of the mainline tree
+
+```sh
+git read-tree -u --reset ums9230/ums9230
+```
+
+Working tree is now the 7.1.0-rc1 fork tree. `lineage-23.2` still holds the
+vendor drop. `CLAUDE.md` and `PLAN.md` stay untracked (excluded).
+
+## 2026-12-29
+
+### Board DTS
+
+Added `arch/arm64/boot/dts/sprd/ums9230-z2577.dts` and its Makefile entry.
+Nodes: aliases (uart0/1, mmc0=sdio3 eMMC, mmc1=sdio0 SD, i2c0-7), chosen
+stdout serial1, simple-framebuffer 720x1640 at the stock logo buffer
+`0x9caa8000`, ramoops, CMA 128 MiB, PWM backlight with the stock level table,
+6000 mAh simple-battery from stock `bat0_0`, gpio-keys (power EIC1, vol up EIC4,
+vol down AP 124, AI AP 126), eMMC sdio3, SD sdio0, uart1, USB peripheral, vddusb33
+always-on, GPU with vddgpu, WCN.
+
+DTB build command:
+
+```sh
+make O=/home/andrei/z2577-build abs_srctree=/tmp/z2577-src defconfig
+make O=/home/andrei/z2577-build abs_srctree=/tmp/z2577-src sprd/ums9230-z2577.dtb
+```
+
+The `abs_srctree=/tmp/z2577-src` override is needed because the repo path has
+parentheses and the kernel Makefile does not quote it. The symlink path is safe
+for the DTB build.
+
+Result: DTB built clean, 46625 bytes. No errors.
+
+Config note: arm64 `defconfig` has `ARCH_SPRD=y` but not the board drivers
+(`SERIAL_SPRD`, `MMC_SDHCI_SPRD`, `PINCTRL_SPRD_UMS9230`, SC27XX MFD and
+regulator are unset). Added `arch/arm64/configs/z2577.config` with those.
+
+### Local Image build stopped
+
+Full `defconfig` Image build on this host ran about 20 minutes at `-j4` and was
+stopped at the user's request because the machine is slow. No Image was
+produced locally. Moved the build to GitHub Actions:
+`.github/workflows/mainline-build.yml`, arm64 defconfig + `z2577.config` merge,
+`Image` and `sprd/ums9230-z2577.dtb` artifacts, workflow_dispatch and push on
+`mainline-upstream`.
+
+No flash, no partition write.
