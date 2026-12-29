@@ -233,3 +233,16 @@ Both images verified with `unpack_bootimg`: ANDROID!/VNDRBOOT magic, header 4,
 kernel `ARMd` at 0x38, FDT `d00dfeed` at offset 64 in the dtb field.
 
 No flash yet.
+
+### Padding and init fix
+
+`/init` no longer writes 0 to `/sys/class/vtconsole/vtcon1/bind`, so the
+framebuffer console stays on. `vendor_boot_b.img` was repacked.
+
+Images padded with zeros to the partition sizes, like the stock dumps:
+`boot_b.img` 67108864 sha256
+`397de1d7fc706ec6af3c47ba1c666982141ace6c449d83f17bf948ced342c106`,
+`vendor_boot_b.img` 104857600 sha256
+`470ece5b39cda64c7e94126b3563a41eac1c92c35f53d93670fbc754c1125bf1`.
+Unpadded copies kept as `boot_b-unpadded.img` and `vendor_boot_b-unpadded.img`.
+Unpack still reads correct kernel 43448832, ramdisk 4865162, dtb 46689.
