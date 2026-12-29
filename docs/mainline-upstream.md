@@ -208,3 +208,28 @@ address `0x1f00000`, dtb size 157645 (stock base DT wrapped), vendor ramdisk
 OrangeFox currently sits on both `vendor_boot_a` and `vendor_boot_b`. Writing
 our own `vendor_boot_b` removes recovery from slot B; slot A keeps OrangeFox.
 No flash yet.
+
+### Boot images for slot B
+
+Packed in `/home/andrei/Downloads/z2577-boot-images` from the CI artifacts:
+
+- `boot_b.img` (43454464), header v4, kernel only, empty ramdisk, sha256
+  `f0125380be311985e83f5bc849b6dd5c09e25f8a0103bb34a88c599b0e5f6ee6`
+- `vendor_boot_b.img` (4923392), header v4, 4096 page, load addrs as stock
+  (kernel `0x8000`, ramdisk `0x5400000`, tags `0x100`, dtb `0x1f00000`),
+  ramdisk 4865194 gzip, dtb 46689 (DTBO wrapped, magic `d7b7ab1e`, entry
+  offset 64), cmdline
+  `console=tty0 console=ttyS1,115200n8 loglevel=7 ignore_loglevel bootconfig`,
+  sha256 `aab7f006763de4bc6e448f061fe8a06d0584bef2aca99902ee2db7ead725995b`
+
+Initramfs: Alpine 3.20 aarch64 minirootfs, 520 files, custom `/init` (mounts
+proc/sys/devtmpfs/tmpfs/devpts/debugfs/pstore, saves dmesg to `/tmp/dmesg.txt`,
+shells on tty1, ttyS1, ttyGS0). Includes `/lib/firmware/wcnmodem.bin`.
+
+DTB wrap: 32 byte `dt_table_header` plus one 32 byte `dt_table_entry`, then the
+FDT, same as stock `prebuilt/dtb.img`.
+
+Both images verified with `unpack_bootimg`: ANDROID!/VNDRBOOT magic, header 4,
+kernel `ARMd` at 0x38, FDT `d00dfeed` at offset 64 in the dtb field.
+
+No flash yet.
