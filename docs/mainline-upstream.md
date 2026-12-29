@@ -246,3 +246,13 @@ Images padded with zeros to the partition sizes, like the stock dumps:
 `470ece5b39cda64c7e94126b3563a41eac1c92c35f53d93670fbc754c1125bf1`.
 Unpadded copies kept as `boot_b-unpadded.img` and `vendor_boot_b-unpadded.img`.
 Unpack still reads correct kernel 43448832, ramdisk 4865162, dtb 46689.
+
+### First flash attempt: bootloop
+
+2026-12-29. The padded `boot_b.img` and `vendor_boot_b.img` were flashed to
+slot B. The phone went into a bootloop. It did not appear on `fastboot devices`
+or `adb devices`; the user forced power off, entered fastboot and reflashed the
+stock images from `/home/andrei/Downloads/univ_emmc_loader/backup`. Phone works
+again. No log was captured, so the cause is unknown. Candidates: DTB handoff
+(bootloader refuses or ignores our DTBO-wrapped DTB), missing bootconfig or
+cmdline that the UniSoc bootloader expects, or an early kernel failure.
