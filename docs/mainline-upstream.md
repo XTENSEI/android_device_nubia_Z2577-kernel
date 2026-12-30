@@ -267,7 +267,7 @@ reset sequence on `ap_gpio 50` active high, mode 720x1640 at 192 MHz, 4 lanes,
 hs rate 1382000000, lp rate 20000000, video burst. The DTS now enables `&disp`,
 `&dpu` and `&dsi`, adds `panel@0` with the `backlight` phandle, and disables
 simple-framebuffer. The config adds DRM_SPRD, DRM_PANEL_GALAXY_GC7272,
-DRM_FBDEV_EMULATION, BACKLIGHT_PWM, SPDD_IOMMU and SERIAL_EARLYCON.
+DRM_FBDEV_EMULATION, BACKLIGHT_PWM, SPRD_IOMMU and SERIAL_EARLYCON.
 
 Commits: `c6b74b8c2` (panel driver), `6cf886d40` (board enable). CI run
 52647041965 passed. Artifacts: `Image` 44374528 sha256
@@ -286,3 +286,30 @@ Padded images rebuilt in `/home/andrei/Downloads/z2577-boot-images`:
 
 Old bootloop images kept as `boot_b-old-bootloop.img` and
 `vendor_boot_b-old-bootloop.img`. Not flashed.
+
+## Ramoops dump in initramfs and panel command review
+
+2026-12-30. `/init` in the initramfs now copies `/sys/fs/pstore/*` to
+`/tmp/pstore`, writes the dump to `/tmp/pstore.txt` and prints it to the
+console, tty1 and ttyS1 with clear begin and end markers. The config enables
+`CONFIG_PSTORE_CONSOLE=y` and `CONFIG_PSTORE_PMSG=y`. The DTB ramoops node
+matches the stock node (`0xfff80000`, size `0x40000`, console, record and pmsg
+`0x8000` each). The stock node has no `no-map` either.
+
+Panel driver review against the vendor dtsi:
+- initial-command: all 300 commands and the two delays match the vendor array
+  in order and value (checked by script).
+- unprepare had a bug: it sent sleep-in, then sleep-in2, then sleep-out, so it
+  turned the panel back on. Fixed in `90a70b098`: unprepare now sends only
+  sleep-in-command. sleep-in2 and sleep-out are not used.
+- reset off now follows the vendor `reset-off-sequence <1 20>`: reset GPIO high
+  for 20 ms, also on the prepare error path.
+
+CI run 52650384321 passed (`ee16246a7`). New artifacts: `Image` 44397056 sha256
+`27ca09fae74c5bbd2b86576e3467c436e7c218036c1eac1698fdf6432021239d`, dtb
+unchanged `f9aa3cb770bbc710bc80bde5491f2e816cad96f5e1c0e3b6390bc2a835f36698`.
+Repacked padded slot B images (not flashed):
+- `boot_b.img` 67108864 sha256
+  `e00ffb450de7cde2f0f9b665ea0d405dad9263f134053d119f809d4e0d94eb19`
+- `vendor_boot_b.img` 104857600 sha256
+  `747c2a2d2f43a9f38406df914a70ab552c4aa2d31c7db72ce0533b0589b0c5ce`
