@@ -8,6 +8,9 @@ on:
       - 'arch/arm64/boot/dts/sprd/ums9230-z2577.dts'
       - 'arch/arm64/boot/dts/sprd/Makefile'
       - 'arch/arm64/configs/z2577.config'
+      - 'drivers/gpu/drm/panel/panel-galaxycore-gc7272.c'
+      - 'drivers/gpu/drm/panel/Kconfig'
+      - 'drivers/gpu/drm/panel/Makefile'
       - '.github/workflows/mainline-build.yml'
 
 jobs:
