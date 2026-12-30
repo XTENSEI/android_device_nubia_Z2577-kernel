@@ -367,21 +367,6 @@ static int gc7272_panel_off(struct gc7272_panel *ctx)
 	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x4f, 0x01);
 	mipi_dsi_msleep(&dsi_ctx, 20);
 
-	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0xff, 0x55, 0xaa, 0x66);
-	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xff, 0x10);
-	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xeb, 0x04);
-	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x28, 0x00);
-	mipi_dsi_msleep(&dsi_ctx, 50);
-	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x10, 0x00);
-	mipi_dsi_msleep(&dsi_ctx, 120);
-
-	msleep(20);
-
-	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x11);
-	mipi_dsi_msleep(&dsi_ctx, 120);
-	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x29);
-	mipi_dsi_msleep(&dsi_ctx, 100);
-
 	return dsi_ctx.accum_err;
 }
 
@@ -396,7 +381,8 @@ static int gc7272_panel_prepare(struct drm_panel *panel)
 	ret = gc7272_panel_on(ctx);
 	if (ret < 0) {
 		dev_err(dev, "Failed to initialize panel: %d\n", ret);
-		gpiod_set_value_cansleep(ctx->reset_gpio, 0);
+		gpiod_set_value_cansleep(ctx->reset_gpio, 1);
+		msleep(20);
 		return ret;
 	}
 
@@ -413,7 +399,8 @@ static int gc7272_panel_unprepare(struct drm_panel *panel)
 	if (ret < 0)
 		dev_err(dev, "Failed to un-initialize panel: %d\n", ret);
 
-	gpiod_set_value_cansleep(ctx->reset_gpio, 0);
+	gpiod_set_value_cansleep(ctx->reset_gpio, 1);
+	msleep(20);
 
 	return 0;
 }
