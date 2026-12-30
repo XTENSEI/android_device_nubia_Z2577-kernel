@@ -256,3 +256,33 @@ stock images from `/home/andrei/Downloads/univ_emmc_loader/backup`. Phone works
 again. No log was captured, so the cause is unknown. Candidates: DTB handoff
 (bootloader refuses or ignores our DTBO-wrapped DTB), missing bootconfig or
 cmdline that the UniSoc bootloader expects, or an early kernel failure.
+
+## Panel driver and debug boot image
+
+2026-12-30. The GC7272 BOE DZX panel driver is in
+`drivers/gpu/drm/panel/panel-galaxycore-gc7272.c`. It was generated from the
+vendor dtsi `lcd_gc7272_boe_dzx_mipi_hdp.dtsi` on `lineage-23.2`: 300 init
+commands (0x39 to DCS write, 0x23/0x13 to generic write), sleep-in/2/out,
+reset sequence on `ap_gpio 50` active high, mode 720x1640 at 192 MHz, 4 lanes,
+hs rate 1382000000, lp rate 20000000, video burst. The DTS now enables `&disp`,
+`&dpu` and `&dsi`, adds `panel@0` with the `backlight` phandle, and disables
+simple-framebuffer. The config adds DRM_SPRD, DRM_PANEL_GALAXY_GC7272,
+DRM_FBDEV_EMULATION, BACKLIGHT_PWM, SPDD_IOMMU and SERIAL_EARLYCON.
+
+Commits: `c6b74b8c2` (panel driver), `6cf886d40` (board enable). CI run
+52647041965 passed. Artifacts: `Image` 44374528 sha256
+`adea0cce9e1896e163fd0d38d94883eb19e183a6f52d68248f50914c7aca548a`, dtb 46939
+sha256 `f9aa3cb770bbc710bc80bde5491f2e816cad96f5e1c0e3b6390bc2a835f36698`.
+
+Debug vendor_boot for slot B: bootconfig is the stock
+`androidboot.hardware=ums9230_6h10`, and cmdline adds
+`earlycon=sprd_serial,0x200b0000,115200n8`:
+`console=tty0 console=ttyS1,115200n8 earlycon=sprd_serial,0x200b0000,115200n8 loglevel=7 ignore_loglevel bootconfig`.
+Padded images rebuilt in `/home/andrei/Downloads/z2577-boot-images`:
+- `boot_b.img` 67108864 sha256
+  `ff10c207decff5e30f887ec9b25c86dba517e6df83f175fc6f58d665d68a8070`
+- `vendor_boot_b.img` 104857600 sha256
+  `051dc11a82c789e6f23605ffb6fb2c14fc0abf70f4fc896645d2b6d5c67c2e5f`
+
+Old bootloop images kept as `boot_b-old-bootloop.img` and
+`vendor_boot_b-old-bootloop.img`. Not flashed.
