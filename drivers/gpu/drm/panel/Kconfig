@@ -115,6 +115,16 @@ config DRM_PANEL_CHIPONE_ICNL9916_720_1600
 	  MIPI-DSI video mode panel with a resolution of 720x1600.
 	  This type of panel is mainly found on mobile phones.
 
+config DRM_PANEL_GALAXY_GC7272
+	tristate "GalaxyCore GC7272 BOE DZX 720x1640 panel"
+	depends on OF
+	depends on DRM_MIPI_DSI
+	depends on BACKLIGHT_CLASS_DEVICE
+	help
+	  Say Y here if you want to enable support for the GalaxyCore GC7272
+	  BOE DZX MIPI-DSI video mode panel with a resolution of 720x1640.
+	  This type of panel is found on the Nubia V80 Max (Z2577).
+
 config DRM_PANEL_EBBG_FT8719
 	tristate "EBBG FT8719 panel driver"
 	depends on OF
